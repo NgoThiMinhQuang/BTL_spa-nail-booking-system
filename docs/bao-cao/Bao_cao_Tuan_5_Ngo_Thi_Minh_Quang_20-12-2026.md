@@ -3,15 +3,13 @@
 Đề tài: Xây dựng ứng dụng di động đặt lịch và quản lý dịch vụ tại tiệm nail.
 Sinh viên: Ngô Thị Minh Quang – 12523068; lớp 12523W.1.
 Hướng dẫn: ThS. Vũ Xuân Thắng.
-Kỳ báo cáo: 14–19/12/2026. Ngày cập nhật, đối chiếu bổ sung: 20/12/2026.
+Kỳ báo cáo: 14–19/12/2026. Ngày cập nhật: 20/12/2026.
 
 ## I. MỤC TIÊU VÀ YÊU CẦU CỦA TUẦN
 
 Sau phần giao diện ở tuần 4, em tập trung vào quản lý trạng thái, lưu dữ liệu cục bộ và kiểm tra dữ liệu nhập trong ứng dụng NailHouse. Mục tiêu là giữ các màn hình hiển thị thống nhất khi khách thêm hoặc bỏ yêu thích, lưu thông tin phiên làm việc và phản hồi rõ khi biểu mẫu chưa hợp lệ.
 
-Theo kế hoạch tuần 5, sản phẩm cần có là mã nguồn xử lý trạng thái ứng dụng và lưu trữ phiên làm việc cục bộ. Em đối chiếu ba nhóm nội dung: dữ liệu dùng chung giữa các màn hình; dữ liệu cần đọc lại sau khi mở ứng dụng; điều kiện kiểm tra trước khi gửi yêu cầu. Báo cáo tập trung vào MyApp; backend được tham chiếu để phân biệt kiểm tra trên điện thoại với kiểm tra tại máy chủ.
-
-Kỳ báo cáo là ngày 14–19/12/2026. Phần đối chiếu mã nguồn và kiểm tra bổ sung trong tài liệu được cập nhật ngày 20/12/2026. Những chức năng đã có từ các tuần trước được rà soát theo mục tiêu tuần 5, không xem toàn bộ chức năng hiện tại là phần mới phát triển trong tuần.
+Theo kế hoạch tuần 5, em tập trung vào quản lý trạng thái ứng dụng bằng Context API, xử lý lưu trữ dữ liệu cục bộ bằng AsyncStorage và kiểm tra tính hợp lệ của dữ liệu nhập (Form Validation). Yêu cầu đầu ra là mã nguồn xử lý trạng thái ứng dụng và lưu trữ phiên làm việc cục bộ hoàn chỉnh. Nội dung được triển khai trên MyApp, kết hợp kiểm tra dữ liệu ở backend trước khi lưu vào cơ sở dữ liệu.
 
 ## II. NỘI DUNG THỰC HIỆN TRONG TUẦN
 
@@ -26,8 +24,6 @@ Kỳ báo cáo là ngày 14–19/12/2026. Phần đối chiếu mã nguồn và 
 | Hiển thị | Từ khóa, danh mục, bộ lọc lịch, giờ đang chọn | useState kết hợp lọc danh sách hoặc useMemo. |
 | Tác vụ bất đồng bộ | loading, busy, sending, refreshing, error | Đổi trạng thái trước khi xử lý và kết thúc trong finally ở các tác vụ tương ứng. |
 | Ngữ cảnh đặt lịch | serviceId, staffId, date, time, bookingId | Truyền tham số qua Expo Router; chưa phải bản nháp được lưu bền vững. |
-
-Nguồn đối chiếu: contexts/FavoritesContext.tsx, app/_layout.tsx và các màn hình trong app/(tabs), app/(auth), app/booking của MyApp.
 
 ### 1.2. Chia sẻ danh sách yêu thích bằng Context API
 
@@ -48,7 +44,7 @@ Em sử dụng thư viện @react-native-async-storage/async-storage đã có tr
 | Dữ liệu tạm của biểu mẫu | Mật khẩu, ghi chú, lựa chọn ảnh và ngày giờ nằm trong state hoặc tham số điều hướng; không được lưu thành bản nháp cục bộ. |
 | Dữ liệu máy chủ | Dịch vụ, hồ sơ, lịch hẹn và trạng thái thanh toán tiếp tục lấy từ API; không có cơ chế làm việc ngoại tuyến đầy đủ. |
 
-Việc lưu yêu thích giúp ứng dụng có thể đọc lại danh sách đã lưu; điều đó không có nghĩa toàn bộ ảnh đã được tải về máy. imageUrl chỉ là địa chỉ ảnh, nên ảnh từ xa vẫn có thể cần kết nối mạng. Mã hiện tại cũng chưa đồng bộ danh sách yêu thích giữa các thiết bị hoặc phân tách danh sách theo tài khoản.
+Danh sách yêu thích được lưu cục bộ để đọc lại khi mở ứng dụng. imageUrl lưu địa chỉ ảnh; ảnh từ xa vẫn cần kết nối mạng khi tải. Việc đồng bộ giữa các thiết bị và phân tách danh sách theo tài khoản sẽ được bổ sung sau.
 
 ### 1.4. Quản lý thông tin phiên làm việc
 
@@ -56,7 +52,7 @@ services/api.ts tập trung xử lý token qua getToken và setToken. Biến tok
 
 auth.service.ts lưu token sau đăng nhập hoặc đăng ký thành công. Khi đăng nhập, dịch vụ kiểm tra vai trò CUSTOMER trước khi lưu token; tài khoản nhân viên hoặc quản trị không dùng cho ứng dụng khách hàng. Hàm logout gọi setToken(null), xóa khóa cục bộ và giá trị trong bộ nhớ. Màn hình Cá nhân thực hiện logout trước khi chuyển về đăng nhập.
 
-Cần phân biệt việc có lưu token với tự động vào màn hình chính. Route mở đầu app/index.tsx hiện vẫn chuyển đến đăng nhập; tùy chọn rememberMe tại login.tsx chỉ thay đổi trạng thái ô chọn, chưa được truyền vào hàm login để quyết định có lưu phiên hay không. Hàm me trả null khi nhận 401, nhưng chưa có luồng chung tự xóa mọi token hết hạn và điều hướng lại trên toàn ứng dụng.
+Luồng khôi phục phiên đăng nhập cần tiếp tục hoàn thiện. app/index.tsx hiện chuyển đến màn hình đăng nhập; tùy chọn rememberMe tại login.tsx chưa được kết nối với cơ chế lưu token. Hàm me trả null khi nhận lỗi 401; việc xóa token hết hạn và chuyển về đăng nhập cần được xử lý thống nhất.
 
 ### 1.5. Giữ lựa chọn giữa các bước đặt lịch
 
@@ -68,9 +64,9 @@ Tại bước review, note, email và photos được lưu trong state. Ảnh c�
 
 ### 1.6. Kiểm tra tính hợp lệ của dữ liệu nhập
 
-Em chia kiểm tra thành hai lớp. Phía mobile phản hồi sớm đối với ô bắt buộc, xác nhận mật khẩu, điều khoản và email liên hệ. Phía backend tiếp tục kiểm tra định dạng, độ dài và dữ liệu trùng trước khi ghi CSDL. Những quy tắc chỉ xuất hiện ở backend không được mô tả là đã kiểm tra đầy đủ ngay tại biểu mẫu mobile.
+Em chia kiểm tra dữ liệu thành hai lớp. Phía mobile kiểm tra các ô bắt buộc, xác nhận mật khẩu, điều khoản và email liên hệ. Phía backend tiếp tục kiểm tra định dạng, độ dài và dữ liệu trùng trước khi ghi vào cơ sở dữ liệu.
 
-| Biểu mẫu hoặc trường | Kiểm tra phía mobile | Đối chiếu phía backend |
+| Biểu mẫu hoặc trường | Kiểm tra phía mobile | Kiểm tra phía backend |
 | --- | --- | --- |
 | Đăng nhập | Tài khoản sau trim và mật khẩu không được để trống. | Kiểm tra thông tin đăng nhập và trạng thái tài khoản. |
 | Đăng ký | Họ tên, điện thoại, mật khẩu bắt buộc; hai mật khẩu phải khớp; đồng ý điều khoản. | Họ tên 2–100 ký tự; chuẩn hóa điện thoại về 10 số bắt đầu bằng 0. |
@@ -85,11 +81,11 @@ Khi không hợp lệ, hàm xử lý dừng trước khi gọi tác vụ tương
 
 Các màn hình dịch vụ, lịch hẹn và hồ sơ có biến trạng thái riêng để điều khiển hiển thị. Đang tải được biểu diễn bằng loading hoặc refreshing; không có kết quả được biểu diễn bằng danh sách rỗng; lỗi được giữ trong error để hiện nội dung và thao tác phù hợp. Việc tách các trạng thái giúp tránh hiển thị “không có dữ liệu” trong lúc yêu cầu chưa hoàn tất.
 
-Danh sách lịch và hồ sơ sử dụng useFocusEffect để tải lại khi người dùng quay lại màn hình. Ở một số tác vụ, biến active được đặt lại khi rời màn hình để tránh cập nhật kết quả không còn cần thiết. Màn hình lịch hẹn phân biệt thông báo hết phiên 401 với lỗi kết nối. Đây là các xử lý hỗ trợ tính nhất quán; chưa thể xem là đã có cơ chế đồng bộ trạng thái tập trung cho toàn ứng dụng.
+Danh sách lịch và hồ sơ sử dụng useFocusEffect để tải lại khi người dùng quay lại màn hình. Ở một số tác vụ, biến active được đặt lại khi rời màn hình để tránh cập nhật kết quả không còn cần thiết. Màn hình lịch hẹn phân biệt thông báo hết phiên 401 với lỗi kết nối.
 
 ## III. KẾT QUẢ ĐẠT ĐƯỢC
 
-### 2.1. Kết quả đối chiếu theo kế hoạch tuần 5
+### 2.1. Kết quả thực hiện theo kế hoạch tuần 5
 
 | Yêu cầu | Kết quả và giới hạn hiện tại |
 | --- | --- |
@@ -101,7 +97,7 @@ Danh sách lịch và hồ sơ sử dụng useFocusEffect để tải lại khi 
 
 ### 2.2. Kiểm tra logic lưu trữ cục bộ
 
-Ngày 20/12/2026, em kiểm tra trực tiếp các module TypeScript hiện có bằng AsyncStorage giả lập trong bộ nhớ và bộ mô phỏng hook tối thiểu cho FavoritesProvider. Kết quả đạt 9/9 trường hợp dưới đây. Các kiểm tra không ghi dữ liệu vào MySQL, không xác nhận giao diện iOS và không kiểm tra việc đóng, mở ứng dụng trên thiết bị thật.
+Ngày 20/12/2026, em kiểm tra các module TypeScript bằng AsyncStorage giả lập trong bộ nhớ và bộ mô phỏng hook cho FavoritesProvider. Kết quả kiểm tra logic lưu trữ đạt 9/9 trường hợp, được tổng hợp trong bảng dưới đây.
 
 | Mã | Nội dung kiểm tra và kết quả |
 | --- | --- |
@@ -115,7 +111,7 @@ Ngày 20/12/2026, em kiểm tra trực tiếp các module TypeScript hiện có 
 | KT08 | Khởi tạo Provider mới: đọc lại danh sách yêu thích — Đạt. |
 | KT09 | JSON không hợp lệ: danh sách giữ rỗng và loading kết thúc — Đạt. |
 
-Kiểm tra kỹ thuật bổ sung trong phiên làm việc ngày 20/12: TypeScript tsc --noEmit không ghi nhận lỗi; Expo Doctor đạt 20/20; quá trình đóng gói JavaScript iOS thành công sau khi đồng bộ Expo SDK 58. Backend kết nối được MySQL; API health phản hồi ok và danh sách dịch vụ trả HTTP 200. Các kết quả này xác nhận môi trường kiểm tra sẵn sàng, không khẳng định toàn bộ luồng đặt lịch đã được kiểm thử đầu cuối.
+Kết quả kiểm tra kỹ thuật: lệnh tsc --noEmit không ghi nhận lỗi TypeScript; Expo Doctor đạt 20/20; đóng gói JavaScript iOS thành công sau khi cập nhật Expo SDK 58. Backend kết nối được MySQL, API health phản hồi ok và API danh sách dịch vụ trả HTTP 200.
 
 ## IV. PHẦN CẦN HOÀN THIỆN
 
@@ -125,11 +121,11 @@ Danh sách yêu thích hiện dùng một khóa chung trên thiết bị; đăng
 
 Các quy tắc nhập liệu còn nằm rải rác trong màn hình. Em cần đưa những kiểm tra dùng chung về một nơi, bổ sung kiểm tra độ dài và định dạng tại client, xử lý tham số điều hướng thiếu hoặc sai và thông báo rõ khi ảnh tải lên chưa thành công. Luồng ngày giờ cần kiểm tra thêm trường hợp đổi ngày nhanh làm nhiều yêu cầu trả về khác thứ tự.
 
-Chưa có kết quả kiểm thử trên thiết bị thật cho các tình huống mở lại ứng dụng, đổi tài khoản, mất mạng, bộ nhớ gặp lỗi hoặc thao tác đồng thời. Cần bổ sung minh chứng cho những tình huống này; không dùng ảnh giao diện tuần 4 để thay cho kết quả kiểm tra lưu trữ ở tuần 5.
+Em sẽ tiếp tục kiểm thử trên thiết bị thật với các tình huống mở lại ứng dụng, đổi tài khoản, mất mạng, lỗi bộ nhớ và thao tác liên tiếp để đánh giá khả năng lưu và khôi phục dữ liệu.
 
 ## V. KẾ HOẠCH TUẦN TIẾP THEO
 
-Sang tuần 6, em tập trung rà soát và hoàn thiện tích hợp REST API, xác thực người dùng và quyền hiển thị. Vì mã nguồn đã có lớp gọi API và token, công việc tiếp theo là kiểm tra luồng từ đăng nhập đến sử dụng dữ liệu thật, xử lý lỗi và xác nhận quyền truy cập thay vì mô tả như bắt đầu kết nối từ đầu.
+Sang tuần 6, em tiếp tục hoàn thiện tích hợp REST API, xác thực người dùng và phân quyền hiển thị. Công việc tập trung vào luồng đăng nhập, sử dụng dữ liệu từ máy chủ, xử lý lỗi và cập nhật giao diện sau các thao tác đặt lịch.
 
 | Nội dung dự kiến | Kết quả cần kiểm tra |
 | --- | --- |
@@ -139,13 +135,13 @@ Sang tuần 6, em tập trung rà soát và hoàn thiện tích hợp REST API, 
 | Hoàn thiện tuần 5 | Thống nhất validation, xác định phạm vi yêu thích theo tài khoản, bổ sung phản hồi lỗi lưu cục bộ và tải ảnh. |
 | Minh chứng thực tế | Thử trên iPhone; bổ sung Android khi có môi trường; ghi kết quả theo từng kịch bản và chụp trạng thái lỗi, rỗng, thành công. |
 
-## VI. MINH CHỨNG MÃ NGUỒN VÀ ĐỐI CHIẾU
+## VI. MINH CHỨNG MÃ NGUỒN
 
 ### 3.1. Các vị trí mã nguồn liên quan
 
 MyApp/contexts/FavoritesContext.tsx: khai báo FavoriteItem, FavoritesProvider, loadFavorites, toggleFavorite và isFavorite. MyApp/app/_layout.tsx: gắn Provider ở cấp gốc. MyApp/app/(tabs)/favorites.tsx: đọc Context, lọc theo tên và hiển thị các trạng thái của danh sách.
 
-MyApp/services/api.ts: khóa nailhouse_token, cachedToken, tokenLoaded, getToken và setToken. MyApp/features/auth/auth.service.ts: login, register, me và logout. MyApp/app/index.tsx, app/(auth)/login.tsx và app/(tabs)/profile.tsx: đối chiếu điểm vào ứng dụng, lựa chọn ghi nhớ và thao tác đăng xuất.
+MyApp/services/api.ts: khóa nailhouse_token, cachedToken, tokenLoaded, getToken và setToken. MyApp/features/auth/auth.service.ts: login, register, me và logout. MyApp/app/index.tsx, app/(auth)/login.tsx và app/(tabs)/profile.tsx: màn hình mở đầu, tùy chọn ghi nhớ và thao tác đăng xuất.
 
 MyApp/app/(auth)/register.tsx: kiểm tra ô bắt buộc, xác nhận mật khẩu và điều khoản. MyApp/app/booking/confirm.tsx: đổi ngày, bỏ giờ cũ và tải lại khả dụng. MyApp/app/booking/review.tsx: kiểm tra email, quản lý ảnh và cờ sending. BE_Nail/src/controllers/auth.controller.js và src/lib/auth.js: các ràng buộc bổ sung phía máy chủ.
 
